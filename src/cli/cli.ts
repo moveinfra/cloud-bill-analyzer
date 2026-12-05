@@ -13,7 +13,7 @@ Usage:
 
 Options:
   --format table|markdown|json   Output format (default: table)
-  --provider <ids>               Only these providers, comma-separated: upcloud,hetzner,scaleway,ovhcloud
+  --provider <ids>               Only these providers, comma-separated: upcloud,hetzner,scaleway,ovhcloud,exoscale
   --rate <n>                     Exchange rate for bills not in EUR or USD, as bill currency per EUR (e.g. 11.5 for SEK)
   -h, --help                     Show this help
   -v, --version                  Show the version

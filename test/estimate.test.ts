@@ -12,8 +12,8 @@ const srv = (name: string, vcpu: number, mem: number, monthly: number, category:
 });
 
 describe('price data', () => {
-  it('is bundled with the four EU providers and the hyperscaler spec tables', () => {
-    expect(P.providers.filter((p) => p.euOwned).map((p) => p.id).sort()).toEqual(['hetzner', 'ovhcloud', 'scaleway', 'upcloud']);
+  it('is bundled with the five EU providers and the hyperscaler spec tables', () => {
+    expect(P.providers.filter((p) => p.euOwned).map((p) => p.id).sort()).toEqual(['exoscale', 'hetzner', 'ovhcloud', 'scaleway', 'upcloud']);
     expect(P.servers.aws.find((s) => s.name === 'm6i.xlarge')).toMatchObject({ vcpu: 4, memoryGiB: 16 });
     expect(P.servers.azure.find((s) => s.name === 'Standard_D4s_v5')).toMatchObject({ vcpu: 4, memoryGiB: 16 });
     expect(P.servers.gcp.find((s) => s.name === 'n2-standard-4')).toMatchObject({ vcpu: 4, memoryGiB: 16 });
@@ -145,7 +145,7 @@ describe('estimate', () => {
       expect(r.current.total).toBeCloseTo(r.current.compared + r.current.notCompared, 6);
       expect(r.comparedShare).toBeGreaterThan(0.5);
       expect(r.comparedShare).toBeLessThanOrEqual(1);
-      expect(r.providers).toHaveLength(4);
+      expect(r.providers).toHaveLength(5);
       for (const p of r.providers) {
         expect(p.low).toBeGreaterThan(0);
         expect(p.high).toBeGreaterThanOrEqual(p.low);

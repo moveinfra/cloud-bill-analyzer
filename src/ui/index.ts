@@ -15,7 +15,7 @@ export { VERSION, estimate, analyzeBlobs, toMarkdown, toJson };
 export type { Result, Aggregate };
 
 export interface MountOptions {
-  /** Only compare these providers (upcloud, hetzner, scaleway, ovhcloud). Default: all four. */
+  /** Only compare these providers (upcloud, hetzner, scaleway, ovhcloud, exoscale). Default: all five. */
   providers?: string[];
   /** The call-to-action line under the result. false hides it. */
   cta?: { text?: string; linkText?: string; url?: string } | false;

@@ -2,7 +2,7 @@
 
 **What would your AWS, Azure or Google Cloud bill cost on an EU-owned cloud?**
 Drop your bill export into a web page and see the same usage priced on [UpCloud](https://upcloud.com),
-[Hetzner](https://www.hetzner.com/cloud), [Scaleway](https://www.scaleway.com) and [OVHcloud](https://www.ovhcloud.com).
+[Hetzner](https://www.hetzner.com/cloud), [Scaleway](https://www.scaleway.com), [OVHcloud](https://www.ovhcloud.com) and [Exoscale](https://www.exoscale.com).
 
 **Try it:** [moveinfra.github.io/cloud-bill-analyzer](https://moveinfra.github.io/cloud-bill-analyzer/)
 (soon also at [moveinfra.eu/bill-analyzer](https://moveinfra.eu/bill-analyzer/)).
@@ -122,7 +122,7 @@ node dist/cli.js bill.csv --rate 11.5          # SEK bill: 11.5 SEK per EUR
 | Option | Meaning |
 |---|---|
 | `--format table\|markdown\|json` | Output format, default `table` |
-| `--provider <ids>` | Only these providers: `upcloud`, `hetzner`, `scaleway`, `ovhcloud` |
+| `--provider <ids>` | Only these providers: `upcloud`, `hetzner`, `scaleway`, `ovhcloud`, `exoscale` |
 | `--rate <n>` | Exchange rate for bills not in EUR or USD, as bill currency per EUR |
 
 The package's `bin` is `cloud-bill-analyzer`. The CLI is offline too.
