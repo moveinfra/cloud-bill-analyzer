@@ -192,3 +192,43 @@ describe('split exports', () => {
     await expect(readBill(join(dir, 'a.csv'), join(dir, 'b.csv'))).rejects.toThrow(/different clouds/);
   });
 });
+
+describe('rows that are not usage do not set the period', () => {
+  const addRow = (file: string, change: Record<string, string>) => {
+    const [head, first, ...rest] = sample(file).trimEnd().split('\n');
+    const cols = head.split(',');
+    const cells = cols.map((c) => change[c] ?? '');
+    return [head, first, ...rest, cells.join(',')].join('\n') + '\n';
+  };
+  it('AWS refund from an earlier month', () => {
+    const a = analyzeText(addRow('aws-cur-legacy.csv', {
+      'lineItem/LineItemType': 'Refund', 'lineItem/UnblendedCost': '-5',
+      'lineItem/UsageStartDate': '2026-07-01T00:00:00Z', 'lineItem/UsageEndDate': '2026-07-02T00:00:00Z',
+    }));
+    expect(a.start).toBe(Date.UTC(2026, 9, 1));
+    expect(a.end).toBe(Date.UTC(2026, 9, 8));
+    expect(a.excluded.refund).toBeLessThan(0);
+  });
+});
+
+describe('Google Cloud console cost header', () => {
+  const csv = (h: string) =>
+    `Service description,SKU description,Usage start date,Usage end date,Usage amount,Usage unit,${h}\nCloud Storage,Other,2026-10-01,2026-10-31,1,gibibyte,100\n`;
+  it.each([['Cost (€)', 'EUR'], ['Cost (EUR)', 'EUR'], ['Cost ($)', 'USD'], ['Cost (SEK)', 'SEK'], ['Cost (CA$)', 'CA$']])('%s', (h, cur) => {
+    const a = analyzeText(csv(h));
+    expect(a.headerCurrency).toBe(cur);
+    expect(Object.values(a.notCompared).reduce((sum, n) => sum + n.cost, 0)).toBe(100);
+  });
+  it('refuses an export without a cost column', () => {
+    expect(() => analyzeText(csv('Amount'))).toThrow(/no cost column/);
+  });
+});
+
+it('counts Azure "Routing Preference: Internet" traffic as internet egress', () => {
+  const a = analyzeText('Date,MeterCategory,MeterSubCategory,MeterName,Quantity,UnitOfMeasure,Cost,Currency\n10/01/2026,Bandwidth,Rtn Preference: Internet,Standard Data Transfer Out,500,1 GB,40,EUR\n');
+  expect(a.egress.gb).toBe(500);
+});
+
+it('refuses day/month/year dates instead of guessing', () => {
+  expect(() => analyzeText('Date,MeterCategory,MeterName,Quantity,Cost\n25/10/2026,Bandwidth,x,1,1\n')).toThrow(/day\/month\/year/);
+});

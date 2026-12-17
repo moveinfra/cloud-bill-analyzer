@@ -2,6 +2,7 @@
 // "usage.amount", "cost", "credits"), and the console Reports / cost table CSV ("Service description", "Cost (€)").
 import { type Aggregate, addCompute, addNotCompared, dbEntry, newAggregate, seeCurrency, seeDates } from './aggregate';
 import { columns } from './columns';
+import { BillError } from './errors';
 import { GB_PER_GIB, HOURS_PER_MONTH, NO_EQUIVALENT, num, parseDate, reasonFor } from './util';
 
 const GIB = 2 ** 30;
@@ -49,14 +50,16 @@ function machineSpec(s: string): string {
 }
 
 export function createGcpClassifier(headers: string[], format: 'gcp-bigquery' | 'gcp-console', a: Aggregate = newAggregate('gcp', format)) {
-  const c = columns(headers);
+  // console CSV: "Cost (€)", "Unrounded cost (SEK)". Without the currency both are plain column names.
+  const COST = /^\s*((?:unrounded\s+)?cost)\s*\(([^)]*)\)\s*$/i;
+  const c = columns(headers.map((h) => h.replace(COST, '$1')));
   const g = c.get;
-  const costHeader = headers.find((h) => /^\s*(unrounded\s+)?cost\s*\(/i.test(h)) || '';
-  if (/€|EUR/i.test(costHeader)) a.headerCurrency = 'EUR';
-  else if (/\$|USD/i.test(costHeader)) a.headerCurrency = 'USD';
-  else if (/£|GBP/i.test(costHeader)) a.headerCurrency = 'GBP';
+  const symbol = headers.map((h) => COST.exec(h)?.[2].trim()).find(Boolean);
+  // Exact: "CA$" and "A$" are not US dollars.
+  if (symbol) a.headerCurrency = ({ '€': 'EUR', $: 'USD', US$: 'USD', '£': 'GBP' } as Record<string, string>)[symbol] ?? symbol.toUpperCase();
+  if (!c.has('cost', 'Unrounded cost')) throw new BillError('This Google Cloud export has no cost column the analyzer can read.');
   const costKeys = ['cost', 'Unrounded cost', 'Cost'];
-  // console CSV: "Cost (€)" normalises to "cost" too; prefer unrounded when present
+  // prefer unrounded when present
   if (c.has('unroundedcost')) costKeys.unshift('unroundedcost');
   const pricingUnits = c.has('usage.amount_in_pricing_units');
 
@@ -78,14 +81,13 @@ export function createGcpClassifier(headers: string[], format: 'gcp-bigquery' | 
       let end = parseDate(g(r, 'usage_end_time', 'Usage end date'));
       // the console's "Usage end date" is a calendar day and inclusive
       if (format === 'gcp-console' && end != null && end % 86400000 === 0) end += 86400000;
-      seeDates(a, parseDate(g(r, 'usage_start_time', 'Usage start date')), end);
 
       if (costType === 'tax') {
         a.excluded.tax += listCost;
         a.usedRows++;
         return;
       }
-      if (costType === 'adjustment' || costType === 'rounding_error') {
+      if (costType === 'adjustment' || /^rounding[ _]error$/.test(costType)) {
         a.excluded.refund += listCost;
         a.usedRows++;
         return;
@@ -97,6 +99,9 @@ export function createGcpClassifier(headers: string[], format: 'gcp-bigquery' | 
         a.usedRows++;
         return;
       }
+
+      // Only usage sets the period: an adjustment can be dated in another month.
+      seeDates(a, parseDate(g(r, 'usage_start_time', 'Usage start date')), end);
 
       // Credits on the line: discounts lower this line's cost, promotions and free tier are shown separately.
       let cost = listCost;

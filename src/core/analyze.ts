@@ -3,6 +3,7 @@ import type { Aggregate, FormatId } from './aggregate';
 import { createAwsClassifier } from './aws';
 import { createAzureClassifier } from './azure';
 import { CsvParser } from './csv';
+import { BillError } from './errors';
 import { createGcpClassifier } from './gcp';
 import { normKey } from './util';
 
@@ -14,9 +15,7 @@ export const FORMAT_LABELS: Record<FormatId, string> = {
   'gcp-console': 'Google Cloud cost table (console CSV)',
 };
 
-export class BillError extends Error {
-  override name = 'BillError';
-}
+export { BillError };
 
 export function detectFormat(headers: string[]): FormatId | null {
   const k = new Set(headers.map(normKey));

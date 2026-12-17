@@ -57,7 +57,6 @@ export function createAwsClassifier(headers: string[], format: 'aws-cur' | 'aws-
           }
         }
       }
-      seeDates(a, parseDate(g(r, 'lineItem/UsageStartDate')), parseDate(g(r, 'lineItem/UsageEndDate')));
 
       // Effective cost: what was actually paid for this line, with reservations and savings plans amortised.
       let cost = unblended;
@@ -109,6 +108,8 @@ export function createAwsClassifier(headers: string[], format: 'aws-cur' | 'aws-
           }
           break;
       }
+      // Only usage sets the period: a refund, tax or yearly fee can carry dates far outside it.
+      seeDates(a, parseDate(g(r, 'lineItem/UsageStartDate')), parseDate(g(r, 'lineItem/UsageEndDate')));
       if (SUPPORT.test(product)) {
         a.excluded.support += cost;
         a.usedRows++;
