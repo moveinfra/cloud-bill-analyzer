@@ -57,7 +57,6 @@ export function createAzureClassifier(headers: string[], a: Aggregate = newAggre
       const pricing = g(r, 'PricingModel').toLowerCase();
       const publisher = g(r, 'PublisherType').toLowerCase();
       const date = parseDate(g(r, 'Date', 'UsageDateTime', 'UsageDate'));
-      seeDates(a, date, date != null ? date + 86400000 : undefined);
 
       if (chargeType === 'purchase') {
         a.excluded.commitment += cost;
@@ -74,6 +73,8 @@ export function createAzureClassifier(headers: string[], a: Aggregate = newAggre
         a.usedRows++;
         return;
       }
+      // Only usage sets the period: a refund or purchase can carry a date far outside it.
+      seeDates(a, date, date != null ? date + 86400000 : undefined);
       seeCurrency(a, g(r, 'BillingCurrency', 'BillingCurrencyCode', 'Currency'), cost);
       if (cost === 0 && qty === 0) return;
       a.usedRows++;
@@ -156,7 +157,7 @@ export function createAzureClassifier(headers: string[], a: Aggregate = newAggre
 
       // --- internet egress
       if (category === 'Bandwidth') {
-        if (/data transfer out/i.test(meter) && !/inter|intra|region|continent|zone|peering|vnet/i.test(sub + ' ' + meter)) {
+        if (/data transfer out/i.test(meter) && !/inter(?!net)|intra|region|continent|zone|peering|vnet/i.test(sub + ' ' + meter)) {
           a.egress.gb += qty;
           a.egress.cost += cost;
           return;

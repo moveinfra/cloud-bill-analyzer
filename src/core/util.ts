@@ -1,3 +1,5 @@
+import { BillError } from './errors';
+
 /** Lower-case and strip everything but letters and digits: "lineItem/UsageType" and "line_item_usage_type" both become "lineitemusagetype". */
 export function normKey(h: string): string {
   return h.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -38,7 +40,11 @@ export function parseDate(s: string | undefined): number | undefined {
     return ms;
   }
   m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(t);
-  if (m) return Date.UTC(+m[3], +m[1] - 1, +m[2], +(m[4] ?? 0), +(m[5] ?? 0));
+  if (m) {
+    // Reading 25/10/2026 as month 25 would give a period of years and a bill close to zero.
+    if (+m[1] > 12) throw new BillError(`The dates in this file look like day/month/year ("${t}"). Use the original export: opening and saving it in a spreadsheet changes the dates.`);
+    return Date.UTC(+m[3], +m[1] - 1, +m[2], +(m[4] ?? 0), +(m[5] ?? 0));
+  }
   return undefined;
 }
 
